@@ -1,0 +1,134 @@
+\documentclass[9.5pt,twocolumn]{extarticle}
+\usepackage[a4paper,margin=0.65in,columnsep=0.28in,top=0.6in,bottom=0.65in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{microtype,booktabs,graphicx,amsmath,amssymb,xcolor,enumitem,url}
+\usepackage[font=small,labelfont=bf,skip=3pt]{caption}
+\usepackage{titlesec,fancyhdr}
+\usepackage[colorlinks=true,urlcolor=blue!60!black,linkcolor=black,citecolor=black]{hyperref}
+\definecolor{navy}{HTML}{1F3A5F}
+\titleformat{\section}{\bfseries\normalsize\color{navy}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\bfseries\small\color{navy}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{5pt}{2pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\scriptsize\textsc{The University of Lahore} $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}
+\fancyfoot[C]{\small\thepage}
+\setlist{nosep,leftmargin=1.2em}
+\begin{document}
+\twocolumn[{
+\begin{center}
+{\LARGE\bfseries\color{navy} Task [A1]: Predicting Breast Cancer Malignancy}\\[4pt]
+{\normalsize [Student Name] \textbar\ Roll No. [Roll Number] \textbar\ Section [Section]}\\[2pt]
+{\small Repository: \url{https://github.com/[username]/AI101-ML-Assignment-[RollNo]} \textbar\ Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}
+\vspace{4pt}\hrule\vspace{6pt}}
+]
+
+\section{Introduction}
+Early and accurate classification of breast masses as benign or malignant directly affects patient outcomes, and a missed malignancy (false negative) is far more costly than an unnecessary follow-up (false positive). This work builds a classifier on the Wisconsin Diagnostic Breast Cancer (WDBC) data, which describes cell nuclei from digitised fine-needle-aspirate images with 30 numeric features. Three models (logistic regression, RBF-SVM, random forest) are tuned with stratified 5-fold CV and compared on a held-out test set. \textbf{Main finding:} all three reach a test ROC-AUC of 0.995--0.997 and accuracy of 97.4--98.2\%; the RBF-SVM is nominally best (98.2\% accuracy, 0.976 F1), but the gap to logistic regression is only one test sample.
+
+\section{Problem Statement}
+Binary classification. One example is a patient's mass, described by 30 real-valued nuclear measurements; the output is the diagnosis, with malignant as the positive class. Success is measured primarily by \textbf{recall} on the malignant class (cost of false negatives), together with F1 and ROC-AUC, which are robust to the 63/37 class imbalance; accuracy and precision are also reported.
+
+Given $\mathbf{x}\in\mathbb{R}^{30}$ (nuclear size, shape and texture statistics), learn $f:\mathbf{x}\mapsto y$ with $y\in\{0\ (\text{benign}),\,1\ (\text{malignant})\}$ that maximises recall at an acceptable precision.
+
+\section{Dataset Used}
+\textbf{Breast Cancer Wisconsin (Diagnostic)} \cite{wdbc}, from the UCI Machine Learning Repository (CC BY 4.0), loaded through \texttt{sklearn.datasets.load\_breast\_cancer}. Features were computed from digitised images of fine-needle aspirates of breast masses and describe the cell nuclei present. Ten characteristics (radius, texture, perimeter, area, smoothness, compactness, concavity, concave points, symmetry, fractal dimension) are each summarised as \emph{mean}, \emph{standard error} and \emph{worst} (mean of the three largest values), giving 30 features. The target is the diagnosis; it was recoded so that malignant $=1$ (scikit-learn's default has malignant $=0$).
+
+\textbf{Cleaning:} no missing values and no duplicate rows were found, so no rows were removed (569 retained). Features are standardised (zero mean, unit variance) inside each model pipeline.
+
+\section{Dataset Statistics}
+\begin{table}[h]
+\centering\small
+\caption{Dataset statistics.}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Property & Value\\
+\midrule
+Samples (after cleaning) & 569\\
+Features (numeric / cat. / text) & 30 / 0 / 0\\
+Target: classes & benign (0), malignant (1)\\
+Class distribution & 357 (62.7\%) / 212 (37.3\%)\\
+Missing values (\%) & 0\\
+Train / validation / test & 455 / 5-fold CV / 114\\
+\bottomrule
+\end{tabular}
+\end{table}
+Features are right-skewed (e.g.\ skewness 5.4 for \emph{area error}, 5.1 for \emph{concavity error}) and strongly collinear: \emph{mean radius} and \emph{mean perimeter} correlate at $r=0.998$, and 7 features have $|r|>0.95$ with an earlier feature. Figure~\ref{fig:eda} shows the class balance and the separation of the two classes on \emph{worst perimeter}.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=0.78\textwidth]{eda.pdf}
+\caption{EDA: class distribution (left) and histogram of \emph{worst perimeter} by class (right).}\label{fig:eda}
+\end{figure*}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised binary classification. Three models are compared: \textbf{logistic regression} (linear, interpretable baseline), \textbf{RBF-SVM} (non-linear kernel model, suited to small dense data), and \textbf{random forest} (tree ensemble, captures interactions and gives feature importances). Each is a scikit-learn pipeline of \texttt{StandardScaler} followed by the classifier, with \texttt{class\_weight="balanced"} to offset the class imbalance.
+
+\subsection{Data Split Approach}
+80/20 stratified train/test split (455/114; malignant share 0.374 vs.\ 0.368), seed 42. Hyperparameters are tuned by stratified 5-fold CV (shuffled, seed 42) on the training set only, refitting on ROC-AUC. The scaler sits inside the pipeline, so it is fitted only on the training folds, which prevents preprocessing leakage; the test set is not used for model fitting.
+
+\subsection{Parameter Settings}
+\begin{table}[h]
+\centering\scriptsize
+\caption{Hyperparameter settings (selected by CV ROC-AUC).}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.9cm}p{3.7cm}p{2.1cm}@{}}
+\toprule
+Model & Search space & Selected\\
+\midrule
+LogReg & $C\in\{0.01,0.1,1,10,100\}$ & $C=1$\\
+SVM-RBF & $C\in\{0.1,1,10,100\}$, $\gamma\in\{\text{scale},0.01,0.1,1\}$ & $C=10$, $\gamma=0.01$\\
+Random forest & trees $\in\{300,600\}$, max depth $\in\{\text{None},8,12\}$, min leaf $\in\{1,3\}$ & 600 trees, depth None, min leaf 1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+All models are evaluated on the same 114-sample test set at a 0.5 decision threshold (42 malignant, 72 benign). Cross-validated ROC-AUC (mean $\pm$ sd over 5 folds): LogReg $0.995\pm0.005$, SVM $0.996\pm0.005$, RF $0.990\pm0.006$.
+
+\begin{table}[h]
+\centering\scriptsize
+\caption{Test-set results. Best value in bold.}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Model & Acc. & Prec. & Recall & F1 & AUC & FN/FP\\
+\midrule
+LogReg (baseline) & 0.974 & 0.976 & \textbf{0.952} & 0.964 & 0.995 & 2/1\\
+SVM-RBF & \textbf{0.982} & \textbf{1.000} & \textbf{0.952} & \textbf{0.976} & \textbf{0.997} & 2/0\\
+Random forest & 0.974 & \textbf{1.000} & 0.929 & 0.963 & \textbf{0.997} & 3/0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=0.78\textwidth]{results.pdf}
+\caption{Left: test-set ROC curves (AUC in legend). Right: logistic-regression confusion matrix at threshold 0.5 (rows = actual).}\label{fig:res}
+\end{figure*}
+
+\subsection{Analysis}
+\textbf{Which model wins.} The RBF-SVM has the best accuracy, precision, F1 and (tied) AUC, but its margin over logistic regression is one test sample, and the CV AUCs differ by 0.0003, far inside one standard deviation. With only 42 malignant test cases, the 95\% Wilson interval for a recall of 40/42 is roughly 0.84--0.99. The data are therefore close to linearly separable, and the three models should be regarded as statistically equivalent. Logistic regression is the sensible deployment choice because it is the simplest and its coefficients are inspectable. The random forest is the weakest on recall (0.929) and CV AUC.
+
+\textbf{Error analysis.} Row 73 is a malignant case missed by \emph{all three} models, with predicted malignancy probabilities of 0.088 (LogReg), 0.051 (SVM) and 0.250 (RF), so it looks benign on these 30 features (probably label noise or an atypical tumour). Row 190 (LogReg, $p=0.274$) and row 205 (SVM, $p=0.481$) are borderline misses, and the SVM's miss is just below the threshold. The only false positive is row 455 (LogReg, $p=0.645$), which the SVM and RF classify correctly.
+
+\textbf{Threshold trade-off.} Because false negatives matter most, the notebook sweeps the logistic-regression threshold. At 0.5 recall is 0.952 (precision 0.976); lowering the threshold to 0.25 gives recall 0.976 at precision 0.911 (1 FN, 4 FP). Reaching 100\% recall requires a threshold of 0.05, at which precision falls to 0.764 (13 FP), a 0.212 precision cost.
+
+\textbf{Feature importance and collinearity.} Logistic regression weights \emph{worst texture} (1.47), \emph{radius error} (1.31) and \emph{worst symmetry} (1.08) most, whereas the random forest ranks \emph{worst perimeter} (0.131), \emph{worst area} (0.125) and \emph{worst concave points} (0.113) highest. The two rankings disagree because the size features are nearly redundant, so a linear model spreads weight arbitrarily among them. Dropping the 7 features with $|r|>0.95$ leaves test AUC unchanged at 0.995, but recall at 0.5 falls from 0.952 to 0.929 (one more missed malignancy), so the redundant features are not needed for ranking quality.
+
+\textbf{Limitations.} (i) The test set is small, so one sample moves recall by 2.4 points. (ii) A single train/test split was used. (iii) The threshold sweep was run on the test set, so the numbers at other thresholds are descriptive and not an unbiased estimate; a proper choice would use cross-validated predictions on the training data. (iv) WDBC comes from one institution, and performance on other scanners or populations is untested. (v) Features come from expert-prepared image measurements, not raw images.
+
+\section{Conclusion}
+Standardised linear, kernel and tree models all separate benign from malignant masses almost perfectly (AUC $\ge0.995$), so model choice matters less than the decision threshold; the RBF-SVM was nominally best and logistic regression is the interpretable alternative. Next steps would be a nested CV or repeated splits for confidence intervals, a CV-based threshold selection targeting recall, and external validation on another dataset.
+
+\section*{AI Use Disclosure}
+I used [tool name and version] for [specific purposes]. The following parts were generated or substantially assisted by AI: [notebook cells / report sections]. I verified this content by [how]. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\small
+\bibitem{wdbc} W.\ H.\ Wolberg, W.\ N.\ Street and O.\ L.\ Mangasarian, ``Breast Cancer Wisconsin (Diagnostic),'' UCI Machine Learning Repository, 1995. \url{https://doi.org/10.24432/C5DW2B}
+\bibitem{sk} F.\ Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol.\ 12, pp.\ 2825--2830, 2011.
+\end{thebibliography}
+\end{document}
