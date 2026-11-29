@@ -5,7 +5,8 @@ This is my assignment of ai my first ai Assignment
 | Assignment | AI-101 Introduction to AI |
 | Course | Machine Learning |
 | Dataset |https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic |
-Name:Muhammad Sami
-sapid:70176948
-sec:C
-Task attempted:A1 related to Breast_Cancer
+Name:|Muhammad Sami|
+|sapid:|70176948|
+|Sec:|C|
+|Task attempted |:A1 related to Breast_Cancer|
+
