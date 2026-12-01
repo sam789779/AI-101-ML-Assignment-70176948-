@@ -1,0 +1,54 @@
+requirements
+kaggle — Kaggle API CLI
+
+datasets — HuggingFace datasets
+
+scikit-learn
+
+matplotlib
+
+pandas
+
+tabulate
+
+From Cell 2 (Python imports):
+
+os, re, json, shutil, subprocess, warnings, glob — stdlib (no pip needed)
+
+pathlib.Path — stdlib
+
+numpy
+
+pandas
+
+matplotlib (plus matplotlib.pyplot)
+
+IPython.display — comes with Colab/Jupyter (via ipython)
+
+sklearn.*:
+
+sklearn.base.BaseEstimator, TransformerMixin
+
+sklearn.compose.ColumnTransformer
+
+sklearn.pipeline.Pipeline
+
+sklearn.preprocessing.OneHotEncoder, StandardScaler, FunctionTransformer
+
+sklearn.feature_extraction.text.TfidfVectorizer
+
+sklearn.model_selection.train_test_split
+
+sklearn.linear_model.LogisticRegression
+
+sklearn.svm.LinearSVC
+
+sklearn.ensemble.RandomForestClassifier
+
+sklearn.metrics.*
+
+From Cell 3 (dataset loader):
+
+datasets.load_dataset (HuggingFace)
+
+subprocess call to the kaggle CL
