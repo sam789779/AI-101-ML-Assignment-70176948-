@@ -1,0 +1,21 @@
+requirements
+1        numpy	                   Arrays, np.argsort, np.linspace, np.triu, np.where
+2	pandas	DataFrame for X, Series for y, describe(), corr(), drop()
+3	matplotlib	plt.figure, plt.plot, plt.bar, plt.show
+4	seaborn	sns.countplot, sns.heatmap, sns.set_theme
+5	scikit-learn	Everything ML — see breakdown below
+scikit-learn submodules used in A1
+text
+sklearn.datasets              → load_breast_cancer
+sklearn.model_selection       → train_test_split, GridSearchCV, StratifiedKFold
+sklearn.pipeline              → Pipeline
+sklearn.preprocessing         → StandardScaler
+sklearn.linear_model          → LogisticRegression
+sklearn.svm                   → SVC
+sklearn.ensemble              → RandomForestClassifier
+sklearn.neural_network        → MLPClassifier   (optional model)
+sklearn.metrics               → accuracy_score, precision_score, recall_score,
+                                f1_score, roc_auc_score, confusion_matrix,
+                                roc_curve, classification_report,
+                                ConfusionMatrixDisplay
+
