@@ -1,5 +1,4 @@
 # AI-101-ML-Assignment-70176948-
-This is my assignment of ai my first ai Assignment
 | Field | Details |
 |-------|---------|
 | Assignment | AI-101 Introduction to AI |
