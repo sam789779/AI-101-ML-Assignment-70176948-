@@ -1,0 +1,20 @@
+#Requirements
+1.  os
+2.  re
+3.  random
+4.  math
+5. time
+6. json
+7. collections
+8. numpy
+9. pandas
+10. torch
+11. tqdm
+12. `datasets` (Hugging Face Datasets)
+13. sentencepiece
+14. matplotlib
+15. sacrebleu
+16. transformers (Hugging Face Transformers)
+17. accelerate (installed via `pip`)
+18. arabic-reshaper (installed via `pip`)
+19. python-bidi (installed via pip)
