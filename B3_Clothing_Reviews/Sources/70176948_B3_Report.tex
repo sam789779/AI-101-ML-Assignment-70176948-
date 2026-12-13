@@ -1,0 +1,102 @@
+
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[top=1.2cm,bottom=1.25cm,left=1.35cm,right=1.35cm,columnsep=0.5cm]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{float,graphicx,booktabs,xcolor,array,url,microtype,amsmath}
+\usepackage[font=footnotesize,labelfont=bf,skip=2pt]{caption}
+\usepackage[compact]{titlesec}
+\usepackage[colorlinks=true,urlcolor=blue!50!black,linkcolor=black,citecolor=black]{hyperref}
+\titleformat{\section}{\bfseries\normalsize}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\bfseries\small}{\thesubsection}{0.4em}{}
+\titlespacing*{\section}{0pt}{3.5pt}{1.5pt}
+\titlespacing*{\subsection}{0pt}{2.5pt}{1pt}
+\setlength{\parskip}{0pt}\setlength{\parindent}{0.9em}
+\setlength{\textfloatsep}{4pt plus 1pt minus 1pt}\setlength{\floatsep}{4pt}\setlength{\intextsep}{4pt}
+\setlength{\abovecaptionskip}{2pt}\setlength{\belowcaptionskip}{0pt}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\pagestyle{empty}
+\sloppy
+\newcommand{\hdr}[3]{%
+\twocolumn[{\centering
+{\scriptsize\textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\\[1pt]
+{\large\bfseries Task #1: #2}\\[1pt]
+{\small Muhammad Sami \textbar{} Roll No.\ 70176948 \textbar{} Section C}\\[0pt]
+{\scriptsize Repository: \url{https://github.com/#3/AI101-ML-Assignment-70176948} \textbar{} Instructor: Dr.\ Muhammad Awais, AI Architect}\par
+\vspace{2pt}\hrule\vspace{3pt}}]}
+
+\begin{document}
+\hdr{B3}{Predicting Star Ratings of E-Commerce Clothing Reviews}{USERNAME}
+
+\section{Introduction}
+Online retailers receive thousands of reviews whose star ratings guide merchandising and customer-service decisions, but a rating is not always available when a text must be triaged. We predict the 1--5 star rating of a clothing review from its text and product/reviewer fields. Our main finding is that a class-balanced multinomial logistic regression reaches a test macro-F1 of 0.489 (accuracy 0.645) and 83\% of its errors are off by a single star.
+
+\section{Problem Statement}
+Given a review $x$ = (title + text, age, positive-feedback count, review length, division, department, class), learn $f:x\mapsto y$, $y\in\{1,\dots,5\}$ (supervised, ordinal 5-class classification). Success is macro-F1 (the data are skewed to 5 stars: majority-class accuracy is 0.554), reported with accuracy, weighted-F1 and ordinal MAE. \textbf{Leakage rule:} \texttt{Recommended IND} is \emph{not} used. The customer fills it in together with the rating (it equals 1 for 99.8\% of 5-star but 1.8\% of 1-star reviews), so it would not exist at prediction time and would leak the label.
+
+\section{Dataset Used}
+\textit{Women's E-Commerce Clothing Reviews} (anonymised retailer data; Kaggle user nicapotato) \cite{cloth}, downloaded automatically by the notebook from a public GitHub copy of the same CSV (no Kaggle login). Cleaning: 23,486 rows $\rightarrow$ 845 empty reviews dropped $\rightarrow$ 1 exact duplicate dropped $\rightarrow$ 22,640 reviews; title and text are merged; missing division/department/class values become ``Missing''. Features: TF-IDF (1--2-grams, 30k) on the merged text; age, $\log(1{+}\text{positive feedback})$ and review length (scaled); one-hot division, department, class.
+
+\section{Dataset Statistics}
+\begin{table}[H]\centering\caption{Dataset statistics (from the notebook).}\footnotesize
+\begin{tabular}{@{}ll@{}}\toprule Property & Value\\\midrule
+Samples after cleaning & 22,640\\
+Features (numeric / categorical / text) & 3 / 3 / 1 (35 + 30,000 columns)\\
+Target & rating 1--5 (55.4\% are 5 stars)\\
+Age, mean $\pm$ s.d.\ & 43.3 $\pm$ 12.3\\
+Review length, words (mean / median / max) & 63.1 / 62 / 121\\
+Missing title (\%) / classes in Class Name & 16.2 / 21\\
+Train / validation / test & 15,848 / 3,396 / 3,396\\\bottomrule
+\end{tabular}\end{table}
+\begin{figure*}[t]\centering\includegraphics[width=0.78\textwidth]{fig_eda.png}\caption{EDA (notebook output): rating distribution, review length per rating, age, mean rating per department, positive feedback per rating, and the leaky \texttt{Recommended IND} vs.\ rating (not used).}\end{figure*}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised 5-class classification. Models: multinomial Logistic Regression, Linear SVM (one-vs-rest) and LightGBM, each with and without class weighting (\texttt{balanced}), plus a majority-class reference. One \texttt{ColumnTransformer} combines the scaled numeric block, one-hot block and TF-IDF block.
+\subsection{Data Split Approach}
+Stratified 70/15/15 train/validation/test split, random seed 42 (class shares match in all splits). All scalers, encoders and the TF-IDF vocabulary are fitted on the training split only; hyper-parameters and the final configuration are chosen on validation macro-F1; the test split is used once.
+\subsection{Parameter Settings}
+\begin{table}[H]\centering\caption{Hyper-parameters; selected value without / with class weights. LightGBM: lr 0.08, subsample 0.8, colsample 0.5, early stopping 40; input = structured + top-3k TF-IDF.}\footnotesize
+\begin{tabular}{@{}lll@{}}\toprule Model & Search space & Selected\\\midrule
+Logistic Reg. & $C\in\{0.3,1,3,10\}$ & $C=3$ / $1$\\
+Linear SVM & $C\in\{0.03,0.1,0.3,1\}$ & $C=1$ / $0.1$\\
+LightGBM & leaves $\in\{15,63\}$ & 15 / 15 leaves\\\bottomrule
+\end{tabular}\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[H]\centering\caption{Test-set results (best in bold). ``bal.'' = class weights.}\footnotesize
+\begin{tabular}{@{}lrrrr@{}}\toprule Model & Acc. & Macro-F1 & W-F1 & Ord.\ MAE\\\midrule
+Majority & 0.554 & 0.143 & 0.395 & 0.817 \\
+LogReg & \textbf{0.663} & 0.449 & 0.640 & 0.420 \\
+LogReg + bal. & 0.645 & \textbf{0.489} & \textbf{0.653} & 0.431 \\
+LinearSVC & 0.653 & 0.434 & 0.630 & 0.436 \\
+LinearSVC + bal. & \textbf{0.663} & 0.481 & 0.651 & \textbf{0.416} \\
+LightGBM & 0.662 & 0.457 & 0.636 & 0.431 \\
+LightGBM + bal. & 0.639 & 0.480 & 0.643 & 0.441 \\
+\bottomrule\end{tabular}\end{table}
+\begin{table}[H]\centering\caption{Ablation of LogReg + balanced (test).}\footnotesize
+\begin{tabular}{@{}lrrr@{}}\toprule Features & Acc. & Macro-F1 & Ord.\ MAE\\\midrule
+Structured only & 0.287 & 0.205 & 1.452 \\
+Text only & 0.638 & 0.485 & 0.436 \\
+Combined & 0.645 & 0.489 & 0.431 \\
+\bottomrule\end{tabular}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\columnwidth]{fig_cm.png}\caption{Test confusion matrix of LogReg + balanced (counts and row-normalised).}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\columnwidth]{shot_results.png}\caption{Screenshot of the executed notebook (cell \texttt{In [8]}) that produced Table 3 (all run screenshots: \texttt{report/Run\_Screenshots.pdf}).}\end{figure}
+
+\subsection{Analysis}
+\textbf{Best model.} Chosen on validation macro-F1: LogReg + balanced ($C=1$), test macro-F1 0.489. Class weighting raises LogReg macro-F1 by 0.040 but lowers accuracy by 0.018: accuracy alone rewards predicting 5 stars. Per-class recall is 0.46, 0.32, 0.45, 0.48, 0.81 for 1--5 stars. LightGBM did not beat the linear models on sparse text. \textbf{Adjacent ratings.} 83.1\% of errors are off by exactly one star; the most frequent confusions (true$\rightarrow$predicted) are 5$\rightarrow$4 (307), 4$\rightarrow$5 (211) and 4$\rightarrow$3 (132). Reviewers with similar wording choose 4 or 5, so this is mostly label ambiguity rather than a modelling failure. \textbf{Structured features.} They alone give macro-F1 0.205 (majority 0.143); combined with text they add only 0.004 macro-F1 over text alone (0.485), within what one split can resolve, so the text carries almost all the signal. \textbf{Three classes.} A model trained on negative (1--2) / neutral (3) / positive (4--5) reaches accuracy 0.818 and macro-F1 0.653 (recall 0.61 / 0.54 / 0.89); collapsing the 5-class predictions gives 0.822 / 0.639. The 3-class model is slightly better on macro-F1 but not on accuracy, and the positive class is 77\% of the data. It is more useful for a business (flag negatives, ignore the 4/5 split), yet neutral reviews remain hard. \textbf{Misclassified examples.} (i) True 2, predicted 5: ``Stretch out a whole size. First, the good parts: these are adorable in person and (i think)\ldots'' opens with a sizing remark but then praises the look and colours in person, so the text reads mostly positive. (ii) True 5, predicted 3: ``It sparkles!. I was thinking this would be a straight up terry cloth athleisure top, but the\ldots'' is clearly positive; the model may have been misled by the expectation-contrast phrasing (``I was thinking this would be\ldots''). (iii) True 3, predicted 1: ``High hopes. I really wanted to love this. sadly, the first thing i noticed was how tight it\ldots'' lists several complaints, so a 3 looks generous; ratings are subjective. \textbf{Limitations.} One split, validation-based tuning, English retail text from one company, reviews are at most 121 words long.
+
+\section{Conclusion}
+Text drives the prediction, class weighting helps macro-F1 at a small accuracy cost, and most errors are one star away. Next steps: ordinal models, transformer embeddings and cross-validation for confidence intervals.
+
+\section*{AI Use Disclosure}
+I used Claude (Anthropic, Claude Sonnet 5.5) for writing and debugging the notebook code, running it, and drafting the report text. The following parts were generated or substantially assisted by AI: all cells of \texttt{B3\_notebook.ipynb} and all sections of this report. I verified this content by re-running the notebook and checking every table against the notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\footnotesize
+\bibitem{cloth} Nicapotato (Kaggle user), ``Women's E-Commerce Clothing Reviews,'' Kaggle, 2018. \url{https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-clothing-reviews}
+\bibitem{sk} F.\ Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' JMLR, vol.\ 12, pp.\ 2825--2830, 2011.
+\bibitem{lgbm} G.\ Ke et al., ``LightGBM: A highly efficient gradient boosting decision tree,'' NeurIPS, 2017.
+\end{thebibliography}
+\end{document}

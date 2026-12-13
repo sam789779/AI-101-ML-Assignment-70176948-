@@ -1,0 +1,334 @@
+{
+ "seed": 42,
+ "n_raw": 129971,
+ "n_dup": 9983,
+ "n_clean": 119988,
+ "n_missing_points": 0,
+ "stats": {
+  "samples": 119988,
+  "points_mean": 88.44223589025569,
+  "points_sd": 3.092915286828905,
+  "points_min": 80,
+  "points_max": 100,
+  "price_missing_pct": 6.996532986631997,
+  "taster_missing_pct": 20.766243290995767,
+  "country_missing_pct": 0.049171583825049166,
+  "desc_words_mean": 40.41855852251892,
+  "desc_words_median": 40.0,
+  "n_countries": 43,
+  "n_varieties": 707,
+  "n_wineries": 16757,
+  "corr_points_price": 0.4165339833464555,
+  "corr_points_logprice": 0.6169447894525596,
+  "corr_points_desclen": 0.5218297932715018
+ },
+ "split": {
+  "train": 95990,
+  "val": 11999,
+  "test": 11999
+ },
+ "shared_desc_after_dedup": {
+  "train_test": 5,
+  "train_val": 3
+ },
+ "n_features": {
+  "meta": 162,
+  "text": 20000,
+  "total": 20162
+ },
+ "hyper": {
+  "Ridge_alpha": 1,
+  "Ridge_grid": {
+   "0.3": 1.202401466156017,
+   "1": 1.184415700413558,
+   "3": 1.1869011799862668,
+   "10": 1.229108365150061
+  },
+  "SVR_C": 0.3,
+  "SVR_grid": {
+   "0.03": 1.2630008482079305,
+   "0.1": 1.201294033803902,
+   "0.3": 1.1833996708656023
+  },
+  "LGB_leaves": 127,
+  "LGB_best_iter": 396,
+  "LGB_grid": {
+   "31": 1.14867597961716,
+   "127": 1.1399387621655113
+  },
+  "fit_seconds": {
+   "Ridge": 6.511461019515991,
+   "LinearSVR": 10.995261430740356,
+   "LightGBM": 404.7201292514801
+  }
+ },
+ "test_results": {
+  "Mean baseline": {
+   "MAE": 2.529015116297716,
+   "RMSE": 3.0923398659271797,
+   "R2": -6.574706050477275e-06
+  },
+  "Ridge": {
+   "MAE": 1.1700934045878093,
+   "RMSE": 1.499406553358794,
+   "R2": 0.7648920980254679
+  },
+  "LinearSVR": {
+   "MAE": 1.169366226322419,
+   "RMSE": 1.4993306256680612,
+   "R2": 0.7649159084430641
+  },
+  "LightGBM": {
+   "MAE": 1.1315690433241763,
+   "RMSE": 1.4554256443719178,
+   "R2": 0.7784822852692639
+  }
+ },
+ "val_mae": {
+  "Mean baseline": 2.5250394455467395,
+  "Ridge": 1.184415700413558,
+  "LinearSVR": 1.1833996708656023,
+  "LightGBM": 1.1399387621655113
+ },
+ "best_model": "LightGBM",
+ "ablation": {
+  "Ridge|Metadata only": {
+   "MAE": 1.8328829441254615,
+   "RMSE": 2.319099783722555,
+   "R2": 0.4375715416248951
+  },
+  "Ridge|Text only": {
+   "MAE": 1.3232079608864145,
+   "RMSE": 1.685113123543711,
+   "R2": 0.703047805962681
+  },
+  "Ridge|Combined": {
+   "MAE": 1.1700934045878093,
+   "RMSE": 1.499406553358794,
+   "R2": 0.7648920980254679
+  },
+  "LightGBM|Metadata only": {
+   "MAE": 1.7571240701767623,
+   "RMSE": 2.2330605042841607,
+   "R2": 0.47852991748748586
+  },
+  "LightGBM|Text only": {
+   "MAE": 1.3272710306101683,
+   "RMSE": 1.6943307019172016,
+   "R2": 0.6997902604854174
+  },
+  "LightGBM|Combined": {
+   "MAE": 1.1315690433241763,
+   "RMSE": 1.4554256443719178,
+   "R2": 0.7784822852692639
+  }
+ },
+ "bands": [
+  {
+   "band": "80-84",
+   "n": 1216,
+   "MAE (best)": 1.41,
+   "MAE (baseline)": 5.295,
+   "mean actual": 83.14,
+   "mean predicted": 84.3
+  },
+  {
+   "band": "85-89",
+   "n": 6248,
+   "MAE (best)": 1.02,
+   "MAE (baseline)": 1.496,
+   "mean actual": 87.151,
+   "mean predicted": 87.392
+  },
+  {
+   "band": "90-94",
+   "n": 4299,
+   "MAE (best)": 1.166,
+   "MAE (baseline)": 2.989,
+   "mean actual": 91.424,
+   "mean predicted": 90.76
+  },
+  {
+   "band": "95-100",
+   "n": 236,
+   "MAE (best)": 2.014,
+   "MAE (baseline)": 7.226,
+   "mean actual": 95.661,
+   "mean predicted": 93.706
+  }
+ ],
+ "pred_sd": 2.7222722277184954,
+ "test_sd": 3.092329700364493,
+ "top_words": {
+  "neg": [
+   [
+    "lacks",
+    -5.8838073785925245
+   ],
+   [
+    "sour",
+    -4.7698363397614
+   ],
+   [
+    "weird",
+    -4.680065083132323
+   ],
+   [
+    "disappointing",
+    -4.387547575658567
+   ],
+   [
+    "puckering",
+    -4.319350842271487
+   ],
+   [
+    "odd",
+    -4.299911626323053
+   ],
+   [
+    "strange",
+    -4.0497176500337435
+   ],
+   [
+    "watery",
+    -3.979721248257926
+   ],
+   [
+    "oxidized",
+    -3.92970987868338
+   ],
+   [
+    "lacking",
+    -3.4591032815505116
+   ],
+   [
+    "vegetal",
+    -3.444850612149618
+   ],
+   [
+    "bitter",
+    -3.4401057050374475
+   ],
+   [
+    "simple",
+    -3.4260867892637075
+   ],
+   [
+    "weak",
+    -3.390020529323794
+   ],
+   [
+    "curious",
+    -3.38647319611125
+   ]
+  ],
+  "pos": [
+   [
+    "gorgeous",
+    7.6849139980318375
+   ],
+   [
+    "superb",
+    7.148663019350023
+   ],
+   [
+    "delicious",
+    7.05317021935164
+   ],
+   [
+    "beautiful",
+    6.8485805330410905
+   ],
+   [
+    "complex",
+    6.659907766596779
+   ],
+   [
+    "years",
+    6.356638139888479
+   ],
+   [
+    "stunning",
+    6.10931569764252
+   ],
+   [
+    "rich",
+    5.951255618505943
+   ],
+   [
+    "96",
+    5.913186699373765
+   ],
+   [
+    "94",
+    5.887282877779458
+   ],
+   [
+    "impressive",
+    5.848951203236225
+   ],
+   [
+    "stunningly",
+    5.830703778803149
+   ],
+   [
+    "beautifully",
+    5.801696680626749
+   ],
+   [
+    "tremendous",
+    5.723817897784538
+   ],
+   [
+    "opulent",
+    5.400327325555094
+   ]
+  ]
+ },
+ "price_coef": 0.9244766993131669,
+ "leak_study": {
+  "leak_rate_pct": 12.124942298815203,
+  "no_dedup": {
+   "MAE": 1.164244330195825,
+   "RMSE": 1.485215711967048,
+   "R2": 0.7667201831898717
+  },
+  "dedup": {
+   "MAE": 1.1700934045878093,
+   "RMSE": 1.499406553358794,
+   "R2": 0.7648920980254679
+  }
+ },
+ "worst": [
+  {
+   "points": 93,
+   "pred": 85.5,
+   "price": 50.0,
+   "variety": "Pinot Noir",
+   "description": "This single-vineyard wine is a little plodding and direct now. It's dry and acidic, with high-toned flavors of cranberry and sour cherry candy that tu..."
+  },
+  {
+   "points": 81,
+   "pred": 88.1,
+   "price": 35.0,
+   "variety": "Zinfandel",
+   "description": "The brambly wild berry flavors have an exotic edge of white pepper and Chinese five-spice that's interesting and even complex. But the wine is utterly..."
+  },
+  {
+   "points": 87,
+   "pred": 93.9,
+   "price": 790.0,
+   "variety": "Port",
+   "description": "Sweet, surprisingly soft for its age, this shows light wood tannins, spice and dried fruits, followed by just an edge of the spirit. It is fresh, eleg..."
+  },
+  {
+   "points": 100,
+   "pred": 93.2,
+   "price": 210.0,
+   "variety": "Prugnolo Gentile",
+   "description": "Thick as molasses and dark as caramelized brown sugar, the wine oozes out of the bottle releasing concentrated aromas of butterscotch, toffee, honey, ..."
+  }
+ ],
+ "notebook_runtime_seconds": 805.3435971736908,
+ "platform": "CPU only, 1 core, 3 GB RAM"
+}
