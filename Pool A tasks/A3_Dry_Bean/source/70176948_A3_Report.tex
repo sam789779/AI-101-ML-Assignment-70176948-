@@ -1,0 +1,86 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[a4paper,top=1.4cm,bottom=1.3cm,left=1.5cm,right=1.5cm,columnsep=0.6cm]{geometry}
+\usepackage{graphicx,booktabs,amsmath,amssymb,multirow,float,url,caption,times,microtype}
+\usepackage[T1]{fontenc}
+\captionsetup{font=footnotesize,labelfont=bf,skip=2pt}
+\setlength{\parindent}{8pt}\setlength{\parskip}{0pt}
+\renewcommand{\arraystretch}{0.95}
+\usepackage{titlesec}
+\titleformat{\section}{\bfseries\small\scshape}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\bfseries\small\itshape}{\thesubsection}{0.4em}{}
+\titlespacing*{\section}{0pt}{3pt}{1pt}\titlespacing*{\subsection}{0pt}{2pt}{0pt}
+\setlength{\textfloatsep}{4pt}\setlength{\floatsep}{3pt}\setlength{\intextsep}{3pt}
+\pagestyle{empty}\sloppy
+\begin{document}
+\twocolumn[{\centering
+{\scriptsize THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}\\[1pt]
+{\large\bfseries Task A3: Dry Bean Variety Recognition from Shape Features}\\[1pt]
+{\small Muhammad Sami \,|\, Roll No.\ 70176948 \,|\, Section C}\\[0pt]
+{\scriptsize Repository: \url{https://github.com/<username>/AI101-ML-Assignment-70176948} \,|\, Instructor: Dr.\ Muhammad Awais, AI Architect}\\[3pt]
+}]
+\small
+
+\section{Introduction}
+Seed varieties of dry beans must be sorted automatically because mixed lots lower market quality and price. Using 16 shape features extracted from images of 13611 grains, this report classifies seven bean varieties and compares logistic regression, an RBF SVM, Random Forest, an MLP and histogram gradient boosting, with and without class weighting and with PCA-reduced inputs. \textbf{Main finding:} the selected SVM (RBF) (class\_weight=balanced) (validation-based) reached a test macro-F1 of 0.9339, and the errors concentrate on Dermason vs.\ Sira.
+
+\section{Problem Statement}
+Given $\mathbf{x}\in\mathbb{R}^{16}$ (area, perimeter, axis lengths, eccentricity, convex area, extent, solidity, roundness, compactness and four shape factors of one bean), learn $f:\mathbf{x}\mapsto y\in\{$Barbunya, Bombay, Cali, Dermason, Horoz, Seker, Sira$\}$. This is supervised 7-class \emph{classification}; success is macro-F1 (so that the small Bombay class counts as much as Dermason), with accuracy and weighted-F1 as secondary metrics. The classes are imbalanced (ratio 6.79).
+
+\section{Dataset Used}
+\emph{Dry Bean Dataset} (Koklu and Ozkan, 2020), UCI ML Repository id 602, CC BY 4.0 licence~[1]. A computer-vision system photographed 13611 grains of seven registered varieties; segmentation and feature extraction produced 12 dimension features and 4 shape factors per grain. The notebook downloads it automatically (\texttt{ucimlrepo}; GitHub mirror as fallback). Cleaning: no missing values; 68 exact duplicate rows were kept because the task does not request their removal (see limitations).
+
+\section{Dataset Statistics}
+\begin{table}[H]\centering\caption{Dataset statistics.}\footnotesize
+\begin{tabular}{ll}\toprule Property & Value\\\midrule
+Samples (after cleaning) & 13611\\
+Features (numeric / categorical / text) & 16 / 0 / 0\\
+Target: classes & 7 (Dermason 3546 $\ldots$ Bombay 522)\\
+Class distribution (largest/smallest) & 6.79\\
+Missing values (\%) & 0.00\\
+Train / validation / test & 9527 / 2042 / 2042\\\bottomrule\end{tabular}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\columnwidth]{../../figures/A3_eda_overview.png}\caption{EDA: class counts, feature correlation matrix (7 pairs with $|r|>0.98$) and 2-D PCA of the training split.}\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised multi-class classification. Models: multinomial Logistic Regression (linear baseline), SVM with RBF kernel, Random Forest, MLP (neural) and HistGradientBoosting. For the first three, \texttt{class\_weight=None} and \texttt{'balanced'} were compared. Features are standardised.
+\subsection{Data Split Approach}
+Stratified 70/15/15 train/validation/test split, seed 42, so class proportions are identical in all parts. The scaler and PCA are fitted on the training split only; hyper-parameters and the model choice use the validation macro-F1; each final model is evaluated on the test set once.
+\subsection{Parameter Settings}
+\begin{table}[H]\centering\caption{Hyper-parameters (grid searched on the validation set).}\scriptsize
+\begin{tabular}{p{1.7cm}p{3.1cm}p{3.1cm}}\toprule Model & Search space & Selected\\\midrule
+Logistic Reg. & C$\in$\{0.1,1,10,100\} & C=10 / bal.: C=10 \\
+SVM (RBF) & C$\in$\{1,10,100\}; gamma$\in$\{scale,0.01,0.1\} & C=10, gamma=0.1 / bal.: C=100, gamma=0.01 \\
+Random Forest & n estimators$\in$\{200,500\}; max depth$\in$\{None,20\} & n estimators=200, max depth=None / bal.: n estimators=500, max depth=None \\
+MLP & hidden layer sizes$\in$\{[64],[128, 64]\}; alpha$\in$\{0.0001,0.01\} & hidden layer sizes=[64], alpha=0.01 \\
+HistGB & learning rate$\in$\{0.05,0.1\}; max leaf nodes$\in$\{15,31\} & learning rate=0.1, max leaf nodes=15 \\
+\bottomrule\end{tabular}\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[H]\centering\caption{Results ($^{\ast}$ = selected by validation macro-F1). Best test macro-F1 in bold.}\scriptsize
+\begin{tabular}{llccccc}\toprule Model & Class w. & Val F1$_m$ & Test acc. & Test F1$_m$ & Test F1$_w$ \\\midrule
+Logistic Reg. & none & 0.9389 & 0.9182 & 0.9303 & 0.9184 \\
+Logistic Reg. & bal. & 0.9356 & 0.9119 & 0.9271 & 0.9122 \\
+SVM (RBF) & none & 0.9407 & 0.9280 & \textbf{0.9382} & 0.9280 \\
+SVM (RBF)$^{\ast}$ & bal. & 0.9420 & 0.9226 & 0.9339 & 0.9229 \\
+Random Forest & none & 0.9338 & 0.9202 & 0.9318 & 0.9201 \\
+Random Forest & bal. & 0.9339 & 0.9163 & 0.9290 & 0.9163 \\
+MLP & -- & 0.9408 & 0.9212 & 0.9327 & 0.9213 \\
+HistGB & -- & 0.9388 & 0.9236 & 0.9358 & 0.9238 \\
+\bottomrule\end{tabular}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\columnwidth]{../../figures/A3_ss_results.png}\caption{Screenshot of the executed notebook output (results cell, \texttt{figures/A3\_ss\_results.png}).}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.49\columnwidth]{../../figures/A3_confusion_matrix.png}\hfill\includegraphics[width=0.49\columnwidth]{../../figures/A3_pca_macro_f1.png}\caption{Left: 7$\times$7 confusion matrix of the selected model (test). Right: macro-F1 vs.\ number of PCA components $k$.}\end{figure}
+\subsection{Analysis}
+\textbf{Best model.} All five model families lie within 0.0111 macro-F1 on the test set; SVM (no class weights) has the highest test value (0.9382), while the selected SVM (balanced) obtains 0.9339, a difference of about 9 test samples, so we do not claim a clear winner. \textbf{Confusions.} Dermason$\to$Sira (54) and Sira$\to$Dermason (20) dominate, followed by Barbunya$\leftrightarrow$Cali (12/10). The box plots show Bombay is far larger than all others (recall 1.000) whereas Dermason and Sira are neighbouring small beans with overlapping size features, and Barbunya and Cali overlap heavily. Sira has the lowest precision (0.842) and F1 (0.873). \textbf{Class weighting.} Balancing changed test macro-F1 by -0.0043 (SVM), -0.0027 (Random Forest) and -0.0032 (Logistic Regression) and lowered accuracy by 0.0054, 0.0039 and 0.0064 respectively: it did \emph{not} improve macro-F1 here, because the minority class Bombay is already separable. \textbf{PCA.} Macro-F1 is 0.8722 for $k{=}2$, 0.8968 for $k{=}4$ and 0.9339 for $k{=}8$ (test); $k{=}8$ is the smallest value keeping 98\% of the full-feature test macro-F1 (0.9152), and $k{=}8$ keeps 99.93\% of the variance. \textbf{Limitations.} A single split; 68 duplicate rows; features come from one imaging setup, so generalisation to other cameras is untested; trained on a CPU (69 s tuning time).
+
+\section{Conclusion}
+Non-linear models (SVM, gradient boosting, MLP) outperform logistic regression slightly, class weighting did not help, and 8 PCA components suffice. Next: engineered ratio features, cross-validation on train+val, and targeted features for Dermason vs.\ Sira.
+
+\section*{AI Use Disclosure}
+\footnotesize I used Claude (Anthropic) to generate and debug the notebook code, to draft the LaTeX report and to suggest plots and hyper-parameter ranges. The following parts were generated or substantially assisted by AI: all notebook cells and all report sections. I verified this content by re-running the notebook from top to bottom and checking every reported number against \texttt{results/A3\_results.json} and the notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\footnotesize
+\item[{[1]}] M.\ Koklu and I.\ A.\ Ozkan, ``Dry Bean Dataset,'' UCI Machine Learning Repository, 2020. \url{https://archive.ics.uci.edu/dataset/602}
+\item[{[2]}] F.\ Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' JMLR, vol.\ 12, pp.\ 2825--2830, 2011.
+\end{thebibliography}
+\end{document}

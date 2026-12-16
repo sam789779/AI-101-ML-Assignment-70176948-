@@ -1,0 +1,83 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[a4paper,top=1.4cm,bottom=1.3cm,left=1.5cm,right=1.5cm,columnsep=0.6cm]{geometry}
+\usepackage{graphicx,booktabs,amsmath,amssymb,multirow,float,url,caption,times,microtype}
+\usepackage[T1]{fontenc}
+\captionsetup{font=footnotesize,labelfont=bf,skip=2pt}
+\setlength{\parindent}{8pt}\setlength{\parskip}{0pt}
+\renewcommand{\arraystretch}{0.95}
+\usepackage{titlesec}
+\titleformat{\section}{\bfseries\small\scshape}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\bfseries\small\itshape}{\thesubsection}{0.4em}{}
+\titlespacing*{\section}{0pt}{3pt}{1pt}\titlespacing*{\subsection}{0pt}{2pt}{0pt}
+\setlength{\textfloatsep}{4pt}\setlength{\floatsep}{3pt}\setlength{\intextsep}{3pt}
+\pagestyle{empty}\sloppy
+\begin{document}
+\twocolumn[{\centering
+{\scriptsize THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}\\[1pt]
+{\large\bfseries Task A2: Predicting Concrete Compressive Strength}\\[1pt]
+{\small Muhammad Sami \,|\, Roll No.\ 70176948 \,|\, Section C}\\[0pt]
+{\scriptsize Repository: \url{https://github.com/<username>/AI101-ML-Assignment-70176948} \,|\, Instructor: Dr.\ Muhammad Awais, AI Architect}\\[3pt]
+}]
+\small
+
+\section{Introduction}
+Compressive strength is the key quality measure of concrete, but the standard test needs a 28-day curing period, so engineers want to estimate strength from the mix design instead. This report predicts strength (MPa) from the mix proportions and age using the UCI Concrete dataset, comparing a linear baseline with polynomial, tree-ensemble and neural models, and testing two engineered features (water/cement ratio and $\log(1{+}\text{age})$). \textbf{Main finding:} Gradient Boosting with engineered features reached a test RMSE of 4.19 MPa ($R^2=0.932$), 57\% lower than the linear baseline (9.80 MPa).
+
+\section{Problem Statement}
+Given $\mathbf{x}\in\mathbb{R}^{d}$ (cement, slag, fly ash, water, superplasticiser, coarse and fine aggregate in kg/m$^3$, and age in days; $d=8$, or $d=10$ with engineered features), learn $f:\mathbf{x}\mapsto y$ where $y\in[2.33,82.6]$ MPa is the strength. This is supervised \emph{regression}; success is measured by RMSE (primary), MAE and $R^2$ on a held-out test set. The relation is strongly non-linear (rapid gain with age, then a plateau) and there are no missing values.
+
+\section{Dataset Used}
+\emph{Concrete Compressive Strength} (I-C.\ Yeh, 1998), UCI ML Repository id 165, CC BY 4.0 licence~[1]. Each of the 1030 rows is a laboratory concrete mix with its measured 28-day-or-earlier strength. The notebook downloads it automatically (\texttt{ucimlrepo}; GitHub mirror as fallback). Cleaning: no rows were removed (0 missing values); 25 exact duplicate rows were kept because the task does not ask for their removal (see limitations). Added features: water/cement ratio and $\log(1+\text{age})$ (age skewness is 3.27).
+
+\section{Dataset Statistics}
+\begin{table}[H]\centering\caption{Dataset statistics.}\footnotesize
+\begin{tabular}{ll}\toprule Property & Value\\\midrule
+Samples (after cleaning) & 1030\\
+Features (numeric / categorical / text) & 8 / 0 / 0\\
+Target range (MPa) & 2.33 -- 82.60\\
+Target mean$\pm$sd (MPa) & 35.82$\pm$16.71\\
+Missing values (\%) & 0.00\\
+Train / validation / test & 824 / (5-fold CV) / 206\\\bottomrule\end{tabular}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\columnwidth]{../../figures/A2_eda_scatter.png}\caption{EDA: input correlations with strength, strength vs.\ age (log axis) and vs.\ water/cement ratio.}\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised regression. Models: Linear Regression (baseline), Polynomial+Ridge (captures smooth non-linearity), Random Forest and Gradient Boosting (non-linear trees), and an MLP regressor (neural model). Each model was trained twice: on the 8 base features and on the 10 engineered features.
+\subsection{Data Split Approach}
+80/20 train/test split, random seed 42; tuning by 5-fold CV (shuffled, same seed) on the training set only with RMSE scoring. Scalers and polynomial expansion are inside \texttt{Pipeline}s, so they are fitted on training folds only. The test set was used once, for the final evaluation.
+\subsection{Parameter Settings}
+\begin{table}[H]\centering\caption{Hyper-parameters (search space / selected, engineered features). MLP: Adam, ReLU, 3000 iterations.}\scriptsize
+\begin{tabular}{p{1.9cm}p{3.5cm}p{2.5cm}}\toprule Model & Search space & Selected\\\midrule
+Linear Regression & none & none (OLS) \\
+Poly + Ridge & degree$\in$\{2,3\}; alpha$\in$\{0.01,0.1,1,10,100\} & alpha=0.1, degree=3 \\
+Random Forest & n estimators$\in$\{200,500\}; max depth$\in$\{None,10,20\}; min samples leaf$\in$\{1,2\} & max depth=None, min samples leaf=1, n estimators=200 \\
+Gradient Boosting & n estimators$\in$\{300,600\}; learning rate$\in$\{0.05,0.1\}; max depth$\in$\{3,4,5\} & learning rate=0.05, max depth=4, n estimators=600 \\
+MLP & hidden layer sizes$\in$\{[64, 64],[128, 64]\}; alpha$\in$\{0.0001,0.01\}; learning rate init$\in$\{0.001,0.005\} & alpha=0.0001, hidden layer sizes=[128, 64], learning rate init=0.001 \\
+\bottomrule\end{tabular}\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[H]\centering\caption{Test-set results (engineered features; 5-fold CV RMSE on training set). Best value in bold. Last two columns: base features.}\scriptsize
+\begin{tabular}{lcccccc}\toprule Model & CV RMSE & MAE & RMSE & $R^2$ & RMSE$_{base}$ & $R^2_{base}$\\\midrule
+Linear Regression & 7.04$\pm$0.53 & 5.29 & 6.57 & 0.832 & 9.80 & 0.628 \\
+Poly + Ridge & 5.07$\pm$0.49 & 4.17 & 5.91 & 0.864 & 6.81 & 0.820 \\
+Random Forest & 5.28$\pm$0.32 & 3.71 & 5.39 & 0.887 & 5.49 & 0.883 \\
+Gradient Boosting & 4.78$\pm$0.39 & \textbf{2.81} & \textbf{4.19} & \textbf{0.932} & 4.44 & 0.924 \\
+MLP & 4.67$\pm$0.60 & 3.70 & 5.28 & 0.892 & 5.69 & 0.874 \\
+\bottomrule\end{tabular}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\columnwidth]{../../figures/A2_pred_vs_actual.png}\caption{Predicted vs.\ actual strength on the test set.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\columnwidth]{../../figures/A2_ss_results.png}\caption{Screenshot of the executed notebook output (results cell, \texttt{figures/A2\_ss\_results.png}).}\end{figure}
+\subsection{Analysis}
+\textbf{Linear baseline.} It reaches only RMSE 9.80 MPa ($R^2=0.628$). Strength saturates with age and depends on the water/cement ratio, so the linearity assumption is violated; residual spread also grows with predicted strength (sd 5.83 MPa in the lowest vs.\ 12.90 MPa in the highest quartile), violating homoscedasticity. \textbf{Engineered features.} They helped every model, but unequally: RMSE fell by 3.22 MPa for Linear Regression and 0.90 for Poly+Ridge, but only 0.41 (MLP), 0.25 (Gradient Boosting) and 0.10 (Random Forest). Models that are linear in their inputs cannot create $\log(\text{age})$ or a ratio themselves, whereas trees and the MLP already approximate such shapes. \textbf{Where errors occur.} For the best model MAE is 2.78 MPa for 1--7 d, 3.19 for 8--28 d, 2.21 for 29--90 d and 2.28 for 91--365 d samples; the linear baseline has 9.54 MPa on 1--7 d samples. The largest single error (19.1 MPa) is a 28-day mix predicted 63.6 MPa vs.\ actual 44.5 MPa. \textbf{Feature importance.} Water/cement ratio (0.34), age (0.22) and $\log$ age (0.17) together carry 72\% of the importance, so for an engineer water content relative to cement and curing time are the main levers. \textbf{Limitations.} One 206-sample test split; 25 duplicate rows may appear in both train and test, which can make scores slightly optimistic; models were trained on a CPU (230 s tuning time).
+
+\section{Conclusion}
+Gradient Boosting with engineered features worked best; simple feature engineering mainly rescued the linear models. Next steps: remove duplicates, use repeated CV, and try monotonic or physics-informed constraints.
+
+\section*{AI Use Disclosure}
+\footnotesize I used Claude (Anthropic) to generate and debug the notebook code, to draft the LaTeX report and to suggest plots and hyper-parameter ranges. The following parts were generated or substantially assisted by AI: all notebook cells and all report sections. I verified this content by re-running the notebook from top to bottom and checking every reported number against \texttt{results/A2\_results.json} and the notebook output. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\footnotesize
+\item[{[1]}] I-C.\ Yeh, ``Concrete Compressive Strength,'' UCI Machine Learning Repository, 1998. \url{https://archive.ics.uci.edu/dataset/165}
+\item[{[2]}] F.\ Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' JMLR, vol.\ 12, pp.\ 2825--2830, 2011.
+\end{thebibliography}
+\end{document}
